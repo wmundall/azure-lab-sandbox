@@ -92,8 +92,12 @@ if ($CheckOnly) {
     Write-Host "All unrestricted 2-vCPU SKUs in '$Location':" -ForegroundColor Cyan
     $availableTwoVcpu | Format-Table Name, MemoryGB, Zones -AutoSize
 
-    Write-Host "Current regional vCPU usage summary in '$Location':" -ForegroundColor Cyan
-    az vm list-usage --location $Location --query "[?currentValue > `0 || limit > `0].{Family:name.localizedValue, Current:currentValue, Limit:limit}" -o table
+Write-Host "Current regional vCPU usage summary in '$Location':" -ForegroundColor Cyan
+    $usage = az vm list-usage --location $Location | ConvertFrom-Json
+    $usage |
+        Where-Object { $_.currentValue -gt 0 -or $_.limit -gt 0 } |
+        Select-Object @{Name = "Family"; Expression = { $_.name.localizedValue }}, @{Name = "Current"; Expression = { $_.currentValue }}, @{Name = "Limit"; Expression = { $_.limit }} |
+        Format-Table -AutoSize
     return
 }
 
